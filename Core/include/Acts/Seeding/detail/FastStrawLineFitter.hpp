@@ -8,14 +8,12 @@
 
 #pragma once
 
-#include "Acts/Definitions/Algebra.hpp"
 #include "Acts/EventData/CompositeSpacePoint.hpp"
 #include "Acts/EventData/CompositeSpacePointCalibrator.hpp"
 #include "Acts/Seeding/detail/CompSpacePointAuxiliaries.hpp"
+#include "Acts/Seeding/detail/CompSpacePointFitPlane.hpp"
 #include "Acts/Utilities/CalibrationContext.hpp"
 #include "Acts/Utilities/Logger.hpp"
-#include "Acts/Utilities/RangeXD.hpp"
-#include "Acts/Utilities/Result.hpp"
 
 #include <memory>
 #include <vector>
@@ -74,8 +72,11 @@ class FastStrawLineFitter {
                                    getDefaultLogger("FastStrawLineFitter",
                                                     Logging::Level::INFO));
 
-  /// Helper struct to pack the result of the straw line fit
-  struct FitResult {
+  /// Helper struct to pack the result of the straw line fit: the fitted plane
+  /// in the frame (eY, eZ) of the first measurement (measured direction, plane
+  /// normal) and the quality of the fit. The line in the common frame follows
+  /// from intersect() with the plane of the other projection.
+  struct FitResult : FitPlane {
     virtual ~FitResult() = default;
     /// Printer method
     virtual void print(std::ostream& ostr) const;
@@ -84,14 +85,6 @@ class FastStrawLineFitter {
       x.print(ostr);
       return ostr;
     }
-    /// Fitted inclination angle
-    double theta{0.};
-    /// Uncertainty on the fitted angle
-    double dTheta{0.};
-    /// Fitted line intercept
-    double y0{0.};
-    /// Uncertainty on the intercept
-    double dY0{0.};
     /// Evaluated chi2 postfit
     double chi2{0.};
     /// Number of degrees of freedom
@@ -172,6 +165,9 @@ class FastStrawLineFitter {
       x.print(ostr);
       return ostr;
     }
+    /// Axes of the fit frame
+    Vector eY{Vector::UnitY()};
+    Vector eZ{Vector::UnitZ()};
     /// Tube position center - y weighted with inverse covariances
     double centerY{0.};
     /// Tube position center - z weighted with inverse covariances
@@ -290,7 +286,8 @@ class FastStrawLineFitter {
   /// @param pars: Fit constants of the current fit configuration
   static double calcTimeGrad(const TrigonomHelper& angles,
                              const FitAuxiliariesWithT0& pars);
-  /// Fill the y0 and its uncertainty in the result
+  /// Fill the y0 and its uncertainty, and the axes of the fit frame, in the
+  /// result
   /// @param fitPars: Fit constants from the straw measurements
   /// @param result: Mutable reference to the FitResult object. The updated parameter are written
   ///                to this object

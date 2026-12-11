@@ -265,8 +265,10 @@ class CompositeSpacePointLineFitter {
   ///        (theta, y0) are fitted using the straw measurements only, if
   ///        present. Otherwise, strips measuring the bending direction are
   ///        used. If non-bending information (x0, phi) is also available, a
-  ///        second strip fit is executed and the directional parameters are
-  ///        combined, but the covariance ignores a correlation between them.
+  ///        second strip fit is executed. The line is the intersection of the 
+  ///        two fitted planes; a projection that is not fitted is replaced by 
+  ///        the plane of the initial guess, so the covariance is then
+  ///        conditional on it (zero for the parameters that are not fitted).
   /// @param measurements: List of measurements to fit
   /// @param initialGuess: Line representing the start parameters parsed by the user. Needed to determine
   ///                      the L<->R ambiguity of the straws
@@ -288,13 +290,6 @@ class CompositeSpacePointLineFitter {
       const Cont_t& measurements, const Line_t& initialGuess,
       const FastFitDelegate_t<Cont_t, fitTime>& delegate) const;
 
-  /// Executes the fast fit in the non-bending direction. In case of success,
-  /// the
-  ///        fitted angle is overwritten with tanAlpha for an easier combination
-  ///        with the precision fit
-  /// @param measurements: List of measurements to fit
-  template <CompositeSpacePointContainer Cont_t>
-  FastFitResult fastNonPrecFit(const Cont_t& measurements) const;
   /// Update the straight line parameters based on the current chi2 and its
   ///        derivatives. Returns whether the parameter update succeeded or was
   ///        sufficiently small such that the fit is converged. If converged,

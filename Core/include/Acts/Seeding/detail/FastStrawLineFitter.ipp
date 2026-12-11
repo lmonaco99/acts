@@ -25,7 +25,8 @@ std::optional<FastStrawLineFitter::FitResult> FastStrawLineFitter::fit(
     return std::nullopt;
   }
 
-  auto result = fit(fillAuxiliaries(measurements, signs));
+  const FitAuxiliaries fitPars{fillAuxiliaries(measurements, signs)};
+  auto result = fit(fitPars);
   if (!result) {
     return std::nullopt;
   }
@@ -131,8 +132,10 @@ std::optional<FastStrawLineFitter::FitResult> FastStrawLineFitter::fit(
             : strip->toNextSensor()};
 
     if (!centerSet) {
-      auxVars.centerY = centerOfGravity.dot(measDir);
-      auxVars.centerZ = centerOfGravity.dot(strip->planeNormal());
+      auxVars.eY = measDir;
+      auxVars.eZ = strip->planeNormal();
+      auxVars.centerY = centerOfGravity.dot(auxVars.eY);
+      auxVars.centerZ = centerOfGravity.dot(auxVars.eZ);
       centerSet = true;
     }
 
@@ -223,8 +226,10 @@ FastStrawLineFitter::FitAuxiliaries FastStrawLineFitter::fillAuxiliaries(
       continue;
     }
     if (!centerSet) {
-      auxVars.centerY = centerOfGravity.dot(strawMeas->toNextSensor());
-      auxVars.centerZ = centerOfGravity.dot(strawMeas->planeNormal());
+      auxVars.eY = strawMeas->toNextSensor();
+      auxVars.eZ = strawMeas->planeNormal();
+      auxVars.centerY = centerOfGravity.dot(auxVars.eY);
+      auxVars.centerZ = centerOfGravity.dot(auxVars.eZ);
       centerSet = true;
     }
     const Vector pos = strawMeas->localPosition() - centerOfGravity;

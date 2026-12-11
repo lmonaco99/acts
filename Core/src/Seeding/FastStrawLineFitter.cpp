@@ -10,6 +10,7 @@
 
 #include "Acts/Definitions/Tolerance.hpp"
 #include "Acts/Definitions/Units.hpp"
+#include "Acts/Utilities/MathHelpers.hpp"
 #include "Acts/Utilities/StringHelpers.hpp"
 #include "Acts/Utilities/detail/periodic.hpp"
 
@@ -64,7 +65,7 @@ void FastStrawLineFitter::FitResult::print(std::ostream& ostr) const {
   ostr << "# iteration: " << nIter << ", nDoF: " << nDoF << ", chi2: " << chi2
        << ", chi2 / nDoF: " << (chi2 / std::max(1., static_cast<double>(nDoF)))
        << ",\n";
-  ostr << std::format("theta: {:.3f} pm {:.3f}, ", inDeg(theta), inDeg(dTheta))
+  ostr << std::format("theta: {:.5f} pm {:.5f}, ", inDeg(theta), inDeg(dTheta))
        << std::format("y0: {:.3f}  pm {:.3f}", y0, dY0);
 }
 void FastStrawLineFitter::FitResultT0::print(std::ostream& ostr) const {
@@ -109,11 +110,14 @@ void FastStrawLineFitter::completeResult(const FitAuxiliaries& fitPars,
   const double secTheta = 1. / std::cos(result.theta);
   result.y0 =
       fitPars.centerY - fitPars.centerZ * tanTheta + fitPars.fitY0 * secTheta;
-  result.dY0 = Acts::fastHypot(-fitPars.centerZ * Acts::square(secTheta) +
-                                   fitPars.fitY0 * secTheta * tanTheta,
-                               secTheta);
 
-  result.dY0 *= result.dTheta;
+  const double dY0dTheta = -fitPars.centerZ * Acts::square(secTheta) +
+                           fitPars.fitY0 * secTheta * tanTheta;
+  result.dY0 = Acts::fastHypot(dY0dTheta * result.dTheta,
+                               std::sqrt(fitPars.covNorm) * secTheta);
+  result.covY0Theta = dY0dTheta * Acts::square(result.dTheta);
+  result.eY = fitPars.eY;
+  result.eZ = fitPars.eZ;
   ACTS_DEBUG(__func__ << "() - " << __LINE__ << ": Fit succeeded " << result);
 }
 
